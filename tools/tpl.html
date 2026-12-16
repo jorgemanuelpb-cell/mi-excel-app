@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi Excel tesorería</title>
+<meta name="claude:search" content="Aplicación personal construida a partir de un libro de Excel: un botón por cada pestaña para consultar sus datos y una vista principal de presupuesto. El presupuesto proyecta el saldo de tesorería mes a mes durante cinco años, con ingresos y gastos editables y todas las pestañas editables como una hoja de cálculo, escenarios de subida e inflación y un gráfico de saldo. Parecido a un planificador de flujo de caja o una hoja de previsión de liquidez.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e8f3ed);--mut:light-dark(#5b6168,#9db3a8);--g:#00a862;--gd:light-dark(#00804a,#3ddc97);--mist:light-dark(#eafaf2,#0e2419);--line:light-dark(#e3e7e5,#1d3529);--red:light-dark(#c62828,#ff7b7b);--card:light-dark(#ffffff,#0b1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;line-height:1.05;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:0 14px;min-height:44px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+header{border-bottom:1px solid var(--line);padding-block:12px}
+header .top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+header h1{font-size:22px}
+#main-btn{background:var(--g);color:#fff;border-color:var(--g);font-weight:600}
+#main-btn[aria-current=page]{box-shadow:inset 0 -3px 0 #0b0b10}
+#tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;max-height:9.5em;overflow:auto}
+#tabs button{min-height:36px;font-size:14px;padding:0 10px;border-radius:999px}
+#tabs button[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#tabs button.star[aria-current=page]{color:var(--bg)}
+#tabs button.star:not([aria-current=page]){border-color:var(--g);color:var(--gd);font-weight:600}
+#tabfilter{min-height:36px;border:1px solid var(--line);border-radius:999px;padding:0 12px;background:var(--card);font-size:16px;width:12em}
+.hero{background:var(--g);color:#fff}
+.hero h2{font-size:clamp(30px,4.5vw,50px);max-width:22ch}
+.hero p{margin:8px 0 0;opacity:.92}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;margin-top:22px;border-top:1px solid rgba(255,255,255,.35)}
+.kpis div{padding:12px 14px 4px 0}
+.kpis b{display:block;font:500 clamp(22px,2.6vw,30px)/1.1 "Space Grotesk",sans-serif}
+.kpis span{font-size:14px;opacity:.9}
+.kpis input{width:100%;max-width:9em;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.5);border-radius:6px;color:#fff;font:500 22px "Space Grotesk",sans-serif;padding:4px 8px;min-height:44px}
+#chart{display:block;width:100%;height:300px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+h3{font-size:22px;margin-bottom:10px}
+.sc{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.sc label{display:block;font-size:14px;color:var(--mut)}
+.sc input[type=range]{width:100%;accent-color:var(--g);min-height:32px}
+.sc output{font:500 20px "Space Grotesk",sans-serif;color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:13px;color:var(--mut);font-weight:600}
+.neg{color:var(--red)}
+.pos{color:var(--gd)}
+.yrs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.yrs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#ed td{padding:2px 3px}
+#ed input{width:5.6em;text-align:right;border:1px solid transparent;background:transparent;border-radius:4px;padding:6px 4px;font-size:15px;font-variant-numeric:tabular-nums}
+#ed input:hover{border-color:var(--line)}
+#ed input:focus{background:var(--card);border-color:var(--g)}
+#ed input.nm{width:15em;text-align:left;font-weight:500}
+#ed td:first-child{position:sticky;left:0;background:var(--bg);z-index:1}
+#ed tr.grp td{background:var(--mist);font-weight:600;padding:8px;font-family:"Space Grotesk",sans-serif}
+#ed tr.grp td:first-child{background:var(--mist)}
+#ed tr.sub td{font-weight:600;border-bottom:2px solid var(--ink)}
+#ed .x{min-height:32px;padding:0 8px;border:0;background:none;color:var(--mut)}
+#ed .f{min-height:32px;padding:0 8px;font-size:13px}
+.note{font-size:14px;color:var(--mut);max-width:80ch}
+#sheet table td,#sheet table th{font-size:14px;border:1px solid var(--line);text-align:left}
+#sheet thead th,#sheet td.rn{background:var(--mist);color:var(--mut);position:sticky}
+#sheet thead th{top:0;z-index:2}#sheet td.rn{z-index:1}
+#sheet td.rn{left:0;text-align:right}
+#sheet td.n{text-align:right}
+#sheetwrap{max-height:75vh;overflow:auto;border:1px solid var(--line)}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);max-width:min(640px,92vw)}
+dialog textarea{width:100%;height:220px;font:13px monospace}
+[hidden]{display:none!important}
+@media(max-width:600px){#tabs{flex-wrap:nowrap;overflow-x:auto;max-height:none;padding-bottom:4px}#tabs button{flex:none}header h1{font-size:20px}}
+#fx{display:flex;gap:10px;align-items:center;min-height:40px;border:1px solid var(--line);border-bottom:0;padding:6px 10px;font:14px monospace;background:var(--card)}#fx b{min-width:3.5em;color:var(--gd)}#fx span{overflow-x:auto;white-space:nowrap}
+#sheet td.err{color:var(--red)}
+#sheet table.edit td[contenteditable]{cursor:text;min-width:4em}
+#sheet table.edit td[contenteditable]:focus{outline:2px solid var(--g);background:var(--card)}
+#sheet td.mod{background:light-dark(#fff6cc,#2a2a10)}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <div class="top">
+   <h1>Mi Excel</h1>
+   <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button id="main-btn" data-go="presupuesto">Tesorería: proyección a 5 años</button>
+    <input id="tabfilter" type="search" placeholder="Buscar pestaña" aria-label="Buscar pestaña">
+   </div>
+  </div>
+  <nav id="tabs" aria-label="Pestañas del libro"></nav>
+ </div>
+</header>
+
+<main id="v-budget">
+ <section class="hero band">
+  <div class="wrap">
+   <h2 id="headline">Saldo previsto</h2>
+   <p id="subline"></p>
+   <div class="kpis">
+    <div><label for="start"><span>Saldo inicial (dic 2026)</span></label><input id="start" type="number" step="1" inputmode="numeric"></div>
+    <div><b id="k-end"></b><span>Saldo a dic 2031</span></div>
+    <div><b id="k-min"></b><span id="k-minl">Punto más bajo</span></div>
+    <div><b id="k-ing"></b><span>Ingresos 5 años</span></div>
+    <div><b id="k-gas"></b><span>Gastos 5 años</span></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="band">
+  <div class="wrap">
+   <h3>Saldo bancario mes a mes</h3>
+   <svg id="chart" role="img" aria-label="Gráfico del saldo de tesorería mensual de 2027 a 2031"></svg>
+  </div>
+ </section>
+
+ <section class="band" style="padding-top:0">
+  <div class="wrap grid2">
+   <div>
+    <h3>Resumen anual</h3>
+    <div class="scroll"><table id="yt"><thead><tr><th>Año</th><th>Ingresos</th><th>Gastos</th><th>Neto</th><th>Saldo fin de año</th></tr></thead><tbody></tbody></table></div>
+   </div>
+   <div>
+    <h3>Escenario</h3>
+    <div class="sc">
+     <div><label for="s-ia">Ajuste de todos los ingresos</label><input id="s-ia" type="range" min="-50" max="50" step="1" value="0"><output id="o-ia"></output></div>
+     <div><label for="s-ga">Ajuste de todos los gastos</label><input id="s-ga" type="range" min="-50" max="50" step="1" value="0"><output id="o-ga"></output></div>
+     <div><label for="s-ig">Subida anual de ingresos (desde 2028)</label><input id="s-ig" type="range" min="-5" max="10" step="0.5" value="0"><output id="o-ig"></output></div>
+     <div><label for="s-gi">Inflación anual de gastos corrientes (desde 2028)</label><input id="s-gi" type="range" min="0" max="10" step="0.5" value="0"><output id="o-gi"></output></div>
+    </div>
+    <p class="note">Las cuotas de préstamos e hipotecas no se inflan. Los ajustes se aplican sobre las cifras de la tabla de abajo, que no cambian.</p>
+    <button id="s-reset">Escenario a cero</button>
+   </div>
+  </div>
+ </section>
+
+ <section class="band" style="padding-top:0">
+  <div class="wrap">
+   <h3>Ingresos y gastos (editables)</h3>
+   <p class="note">Escribe en cualquier celda: el saldo se recalcula al momento. Los gastos se escriben en positivo. Los cambios se guardan en este navegador.</p>
+   <div class="yrs" id="yrs"></div>
+   <div class="tools">
+    <button id="add-ing">+ Ingreso</button>
+    <button id="add-gas">+ Gasto</button>
+    <button id="copy-next">Copiar este año al siguiente</button>
+    <button id="undo" disabled>Deshacer</button>
+    <button id="exp">Exportar / importar</button>
+    <button id="reset">Volver a los datos del Excel</button>
+   </div>
+   <div class="scroll"><table id="ed"><thead></thead><tbody></tbody></table></div>
+   <p class="note" style="margin-top:14px">Origen: pestaña Tesorería (antes Hoja9) del Excel. 2027 a 2029 son tus cifras; 2030 y 2031 repiten el patrón de 2029 (las cuotas de préstamo, el valor de dic 2029). Ojo: en el Excel, la fila SALDOS BANCARIOS desde marzo 2028 suma con la celda de dos meses antes, por eso allí sale un saldo distinto. Aquí el saldo se acumula mes a mes.</p>
+  </div>
+ </section>
+</main>
+
+<main id="v-sheet" hidden>
+ <section class="band">
+  <div class="wrap" id="sheet">
+   <h2 id="sh-t" style="font-size:clamp(28px,4vw,42px)"></h2>
+   <p class="note" id="sh-n"></p>
+   <div class="tools" id="sh-tools"><button id="sh-add">+ Fila</button><button id="sh-reset">Volver a los datos del Excel</button><button data-go="presupuesto">Ver la proyección a 5 años</button></div>
+   <div id="fx"><b id="fx-a"></b><span id="fx-v"></span></div>
+   <div id="sheetwrap"></div>
+  </div>
+ </section>
+</main>
+
+<dialog id="dlg">
+ <h3>Exportar / importar</h3>
+ <p class="note">Copia este texto para guardar tu versión, o pega uno guardado y pulsa Importar.</p>
+ <textarea id="dlg-t" aria-label="Datos en texto"></textarea>
+ <div class="tools"><button id="dlg-c">Copiar</button><button id="dlg-i">Importar</button><button id="dlg-x">Cerrar</button></div>
+ <p class="note" id="dlg-m"></p>
+</dialog>
+
+<script type="application/json" id="d-wb">__WB__</script>
+<script type="application/json" id="d-esfn">__ESFN__</script>
+<script src="hyperformula.full.min.js"></script>
+<script type="application/json" id="d-budget">__BUDGET__</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const WB=JSON.parse($('#d-wb').textContent);
+const BASE=JSON.parse($('#d-budget').textContent);
+const Y0=2027,NY=5,MES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const eur=new Intl.NumberFormat('es-ES',{maximumFractionDigits:0,useGrouping:'always'});
+const E=v=>eur.format(Math.round(v))+' €';
+const KEY='miexcel-tesoreria-v1';
+const GR={ing:'Ingresos',deuda:'Préstamos e hipotecas',corriente:'Gastos corrientes y puntuales'};
+
+function fresh(){return{start:BASE.start,sc:{ia:0,ga:0,ig:0,gi:0},lines:BASE.lines.map((l,i)=>({id:'l'+i,n:l.n,t:l.t,g:l.t==='ing'?'ing':l.g,v:l.v.map(x=>Math.abs(x))}))}}
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.lines)S=window.claude?.hot?.data?.lines?window.claude.hot.data:fresh();
+let year=Y0,hist=[];
+window.claude?.hot?.snapshot?.(()=>S);
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function push(){hist.push(JSON.stringify(S));if(hist.length>60)hist.shift();$('#undo').disabled=false}
+
+function calc(){
+ const sc=S.sc,inc=new Array(60).fill(0),gas=new Array(60).fill(0);
+ for(const l of S.lines)for(let i=0;i<60;i++){
+  const y=Math.floor(i/12);let v=+l.v[i]||0;
+  if(l.t==='ing')inc[i]+=v*(1+sc.ia/100)*(1+sc.ig/100)**y;
+  else gas[i]+=v*(1+sc.ga/100)*(l.g==='corriente'?(1+sc.gi/100)**y:1);
+ }
+ let b=+S.start||0;const bal=inc.map((x,i)=>b+=x-gas[i]);
+ return{inc,gas,bal};
+}
+
+function render(){
+ const {inc,gas,bal}=calc();
+ const end=bal[59];let mi=0;bal.forEach((v,i)=>{if(v<bal[mi])mi=i});
+ const sum=a=>a.reduce((x,y)=>x+y,0);
+ $('#headline').textContent=`En diciembre de 2031 tendrás ${E(end)} en el banco`;
+ const neg=bal.findIndex(v=>v<0);
+ $('#subline').textContent=neg<0?`El saldo no baja de cero en los 5 años. El mes más justo es ${MES[mi%12]} ${Y0+Math.floor(mi/12)}.`:`Atención: el saldo pasa a negativo en ${MES[neg%12]} ${Y0+Math.floor(neg/12)}.`;
+ if(document.activeElement!==$('#start'))$('#start').value=Math.round(S.start);
+ $('#k-end').textContent=E(end);
+ $('#k-min').textContent=E(bal[mi]);$('#k-minl').textContent=`Punto más bajo (${MES[mi%12]} ${Y0+Math.floor(mi/12)})`;
+ $('#k-ing').textContent=E(sum(inc));$('#k-gas').textContent=E(sum(gas));
+ $('#yt tbody').innerHTML=[...Array(NY)].map((_,y)=>{const a=sum(inc.slice(y*12,y*12+12)),g=sum(gas.slice(y*12,y*12+12)),n=a-g;return`<tr><td><b>${Y0+y}</b>${y>=3?' <span class="note">(estimado)</span>':''}</td><td>${E(a)}</td><td>${E(g)}</td><td class="${n<0?'neg':'pos'}">${n>0?'+':''}${E(n)}</td><td><b class="${bal[y*12+11]<0?'neg':''}">${E(bal[y*12+11])}</b></td></tr>`}).join('');
+ ['ia','ga','ig','gi'].forEach(k=>{$('#s-'+k).value=S.sc[k];const v=S.sc[k];$('#o-'+k).textContent=(v>0?'+':'')+v+' %'});
+ draw(bal);
+ save();
+}
+
+function draw(bal){
+ const svg=$('#chart'),W=svg.clientWidth||700,H=300,p={l:64,r:14,t:16,b:30};
+ const lo=Math.min(0,...bal),hi=Math.max(...bal,+S.start||0)*1.08||1;
+ const x=i=>p.l+(W-p.l-p.r)*(i+.5)/60,y=v=>p.t+(H-p.t-p.b)*(1-(v-lo)/(hi-lo));
+ const step=[1e3,2e3,5e3,1e4,2e4,5e4,1e5,2e5].find(s=>(hi-lo)/s<=6)||5e5;
+ let g='';
+ for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)g+=`<line x1="${p.l}" x2="${W-p.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${p.l-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${eur.format(v/1000)}k</text>`;
+ for(let k=0;k<NY;k++){const xs=x(k*12)-((W-p.l-p.r)/120);g+=`<line x1="${xs}" x2="${xs}" y1="${p.t}" y2="${H-p.b}" stroke="var(--line)"/><text x="${x(k*12+5.5)}" y="${H-8}" text-anchor="middle" font-size="13" fill="var(--mut)">${Y0+k}${k>=3?'*':''}</text>`}
+ const pts=bal.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+ g+=`<polygon points="${x(0)},${y(Math.max(lo,0))} ${pts} ${x(59)},${y(Math.max(lo,0))}" fill="var(--g)" opacity=".16"/>`;
+ g+=`<line x1="${p.l}" x2="${W-p.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)" stroke-width="1"/>`;
+ g+=`<polyline points="${pts}" fill="none" stroke="var(--gd)" stroke-width="2.5" stroke-linejoin="round"/>`;
+ bal.forEach((v,i)=>{if(v<0)g+=`<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="var(--red)"/>`});
+ const e=59;g+=`<circle cx="${x(e)}" cy="${y(bal[e])}" r="5" fill="var(--gd)"/><text x="${x(e)-8}" y="${y(bal[e])-10}" text-anchor="end" font-size="14" font-weight="600" fill="var(--ink)">${E(bal[e])}</text>`;
+ g+=bal.map((v,i)=>`<rect x="${x(i)-(W-p.l-p.r)/120}" y="${p.t}" width="${(W-p.l-p.r)/60}" height="${H-p.t-p.b}" fill="transparent"><title>${MES[i%12]} ${Y0+Math.floor(i/12)}: ${E(v)}</title></rect>`).join('');
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
+}
+const ro=new ResizeObserver(()=>draw(calc().bal));ro.observe($('#chart'));
+
+function renderEd(){
+ $('#yrs').innerHTML=[...Array(NY)].map((_,k)=>`<button data-y="${Y0+k}" aria-pressed="${Y0+k===year}">${Y0+k}${k>=3?' (est.)':''}</button>`).join('');
+ const o=(year-Y0)*12;
+ $('#ed thead').innerHTML=`<tr><th>Concepto</th>${MES.map(m=>`<th>${m}</th>`).join('')}<th>Total</th><th></th></tr>`;
+ let h='';
+ for(const g of ['ing','deuda','corriente']){
+  const ls=S.lines.filter(l=>l.g===g);
+  h+=`<tr class="grp"><td>${GR[g]}</td><td colspan="14"></td></tr>`;
+  const tot=new Array(12).fill(0);
+  for(const l of ls){
+   const row=l.v.slice(o,o+12);row.forEach((v,i)=>tot[i]+=+v||0);
+   h+=`<tr data-id="${esc(l.id)}"><td><input class="nm" value="${esc(l.n)}" aria-label="Nombre del concepto"></td>${row.map((v,i)=>`<td><input data-m="${i}" type="number" step="any" inputmode="decimal" value="${v?Math.round(v*100)/100:''}" aria-label="${esc(l.n)} ${MES[i]} ${year}"></td>`).join('')}<td class="lt">${eur.format(row.reduce((a,b)=>a+(+b||0),0))}</td><td><button class="f" title="Repetir el valor de enero en todo el año">=Ene</button><button class="x" title="Borrar concepto" aria-label="Borrar ${esc(l.n)}">✕</button></td></tr>`;
+  }
+  h+=`<tr class="sub" data-g="${g}"><td>Total ${GR[g].toLowerCase()}</td>${tot.map(v=>`<td>${eur.format(v)}</td>`).join('')}<td>${eur.format(tot.reduce((a,b)=>a+b,0))}</td><td></td></tr>`;
+ }
+ $('#ed tbody').innerHTML=h;
+}
+
+function line(el){const id=el.closest('tr')?.dataset.id;return S.lines.find(l=>l.id===id)}
+let typing=null;
+$('#ed').addEventListener('focusin',e=>{if(e.target.tagName==='INPUT'){typing=JSON.stringify(S)}});
+$('#ed').addEventListener('input',e=>{
+ const l=line(e.target);if(!l)return;
+ if(typing){hist.push(typing);typing=null;$('#undo').disabled=false}
+ if(e.target.classList.contains('nm'))l.n=e.target.value;
+ else{const i=(year-Y0)*12+ +e.target.dataset.m;l.v[i]=Math.abs(parseFloat(e.target.value)||0);
+  const tr=e.target.closest('tr');tr.querySelector('.lt').textContent=eur.format(l.v.slice((year-Y0)*12,(year-Y0)*12+12).reduce((a,b)=>a+b,0));updSubs();}
+ render();
+});
+function updSubs(){const o=(year-Y0)*12;document.querySelectorAll('#ed tr.sub').forEach(tr=>{const g=tr.dataset.g,t=new Array(12).fill(0);for(const l of S.lines)if(l.g===g)for(let i=0;i<12;i++)t[i]+=+l.v[o+i]||0;const c=tr.cells;t.forEach((v,i)=>c[i+1].textContent=eur.format(v));c[13].textContent=eur.format(t.reduce((a,b)=>a+b,0))})}
+$('#ed').addEventListener('click',e=>{
+ const l=line(e.target);if(!l)return;
+ if(e.target.classList.contains('x')){push();S.lines=S.lines.filter(x=>x!==l)}
+ else if(e.target.classList.contains('f')){push();const o=(year-Y0)*12;for(let i=1;i<12;i++)l.v[o+i]=l.v[o]}
+ else return;
+ renderEd();render();
+});
+$('#yrs').addEventListener('click',e=>{const y=e.target.closest('button')?.dataset.y;if(y){year=+y;renderEd()}});
+function add(t){push();const n=t==='ing'?'Nuevo ingreso':'Nuevo gasto';S.lines.push({id:'n'+Date.now(),n,t,g:t==='ing'?'ing':'corriente',v:new Array(60).fill(0)});renderEd();render();const rs=[...document.querySelectorAll('#ed tr[data-id]')].filter(r=>line(r.firstChild)?.n===n);rs.at(-1)?.querySelector('.nm')?.select()}
+$('#add-ing').onclick=()=>add('ing');$('#add-gas').onclick=()=>add('gas');
+$('#copy-next').onclick=()=>{if(year>=Y0+NY-1)return;push();const o=(year-Y0)*12;for(const l of S.lines)for(let i=0;i<12;i++)l.v[o+12+i]=l.v[o+i];year++;renderEd();render()};
+$('#undo').onclick=()=>{const s=hist.pop();if(s){S=JSON.parse(s);renderEd();render()}$('#undo').disabled=!hist.length};
+$('#reset').onclick=()=>{push();S=fresh();renderEd();render()};
+$('#start').addEventListener('focus',()=>push());
+$('#start').addEventListener('input',e=>{S.start=parseFloat(e.target.value)||0;render()});
+['ia','ga','ig','gi'].forEach(k=>$('#s-'+k).addEventListener('input',e=>{S.sc[k]=+e.target.value;render()}));
+$('#s-reset').onclick=()=>{push();S.sc={ia:0,ga:0,ig:0,gi:0};render()};
+const dlg=$('#dlg');
+$('#exp').onclick=()=>{$('#dlg-t').value=JSON.stringify(S);$('#dlg-m').textContent='';dlg.showModal()};
+$('#dlg-x').onclick=()=>dlg.close();
+$('#dlg-c').onclick=async()=>{try{await navigator.clipboard.writeText($('#dlg-t').value);$('#dlg-m').textContent='Copiado.'}catch(e){$('#dlg-t').select();$('#dlg-m').textContent='Selecciónalo y cópialo a mano.'}};
+$('#dlg-i').onclick=()=>{try{const n=JSON.parse($('#dlg-t').value);if(!Array.isArray(n.lines))throw 0;push();S=n;S.sc=S.sc||{ia:0,ga:0,ig:0,gi:0};renderEd();render();dlg.close()}catch(e){$('#dlg-m').textContent='El texto no es válido.'}};
+
+/* pestañas */
+const nf2=new Intl.NumberFormat('es-ES',{maximumFractionDigits:2,useGrouping:'always'});
+const EN2ES=JSON.parse($('#d-esfn').textContent),ES2EN={};for(const[k,v]of Object.entries(EN2ES))ES2EN[v.toUpperCase()]=k;
+const DISP=n=>n==='Hoja9'?'Tesorería':n;
+const sheetArr=s=>{const a=[];for(const[r,c,v]of s.cells)(a[r]=a[r]||[])[c]=v;for(let i=0;i<a.length;i++)a[i]=a[i]||[];return a};
+const HF=HyperFormula.buildFromSheets(Object.fromEntries(WB.map(s=>[s.name,sheetArr(s)])),{licenseKey:'gpl-v3'});
+const DATES=WB.map(s=>new Set(s.dates.map(([r,c])=>r+','+c)));
+/* traducción de fórmulas: fuera de comillas */
+function mapOut(f,fn){let o='',i=0;while(i<f.length){const ch=f[i];if(ch==='"'||ch==="'"){let j=f.indexOf(ch,i+1);if(j<0)j=f.length-1;o+=f.slice(i,j+1);i=j+1}else{let j=i;while(j<f.length&&f[j]!=='"'&&f[j]!=="'")j++;o+=fn(f.slice(i,j));i=j}}return o}
+const toES=f=>mapOut(f.replace(/\b(TRUE|FALSE)\(\)/g,'$1'),t=>t.replace(/([A-Za-z_][A-Za-z0-9_.]*)\s*\(/g,(m,n)=>(EN2ES[n.toUpperCase()]||n)+'(').replace(/(\d)\.(\d)/g,'$1\u0000$2').replace(/,/g,';').replace(/\u0000/g,','));
+function toEN(f){
+ let names=[];mapOut(f,t=>{t.replace(/([A-Za-z_À-ſ][A-Za-z0-9_.À-ſ]*)\s*\(/g,(m,n)=>names.push(n.toUpperCase()));return t});
+ const english=!f.includes(';')&&names.length&&names.every(n=>EN2ES[n]&&!ES2EN[n]);
+ if(english)return f.replace(/\b(TRUE|FALSE)\b(?!\s*\()/gi,'$1()');
+ return mapOut(f.replace(/\b(VERDADERO|FALSO|TRUE|FALSE)\b(?!\s*\()/gi,'$1()'),t=>t.replace(/([A-Za-z_À-ſ][A-Za-z0-9_.À-ſ]*)\s*\(/g,(m,n)=>(ES2EN[n.toUpperCase()]||n)+'(').replace(/,/g,'.').replace(/;/g,','));
+}
+const EK='miexcel-celdas-v2';let ED={};try{ED=JSON.parse(localStorage.getItem(EK))||{}}catch(e){}
+try{const old=JSON.parse(localStorage.getItem('miexcel-celdas-v1')||'null');if(old&&!Object.keys(ED).length){for(const[i,ch]of Object.entries(old)){const n=WB[+i]?.name;if(!n)continue;ED[n]={};for(const[k,v]of Object.entries(ch))ED[n][k]=k==='_rows'?v:String(v)}}}catch(e){}
+const saveED=()=>{try{localStorage.setItem(EK,JSON.stringify(ED))}catch(e){}};
+function toSerial(t){const m=t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);if(!m)return null;let y=+m[3];if(y<100)y+=2000;return Math.round((Date.UTC(y,m[2]-1,+m[1])-Date.UTC(1899,11,30))/864e5)}
+const parseN=t=>{const x=t.trim().replace(/\s|€/g,'');if(/^-?[\d.]*,?\d+%?$/.test(x)){let n=parseFloat(x.replace(/\./g,'').replace(',','.').replace('%',''));if(!isNaN(n))return x.endsWith('%')?n/100:n}return null};
+function rawToContent(si,k,t){t=t.trim();if(t==='')return null;if(t.startsWith('='))return toEN(t);const d=toSerial(t);if(d!==null){DATES[si].add(k);return d}const n=parseN(t);if(n!==null)return n;return t.startsWith('=')?"'"+t:t}
+function applyEdit(si,k,t){const [r,c]=k.split(',').map(Number);try{HF.setCellContents({sheet:HF.getSheetId(WB[si].name),row:r,col:c},[[rawToContent(si,k,t)]]);return true}catch(e){return false}}
+WB.forEach((s,si)=>{const ch=ED[s.name];if(ch)for(const[k,t]of Object.entries(ch))if(k!=='_rows')applyEdit(si,k,t)});
+const dfmt=v=>{const d=new Date(Date.UTC(1899,11,30)+Math.round(v*864e5));return`${String(d.getUTCDate()).padStart(2,'0')}/${String(d.getUTCMonth()+1).padStart(2,'0')}/${d.getUTCFullYear()}`};
+function shown(si,r,c){const v=HF.getCellValue({sheet:HF.getSheetId(WB[si].name),row:r,col:c});
+ if(v===null||v===undefined)return HF.doesCellHaveFormula({sheet:HF.getSheetId(WB[si].name),row:r,col:c})?['0','n']:['',''];if(typeof v==='object')return[v.value||'#ERROR','err'];
+ if(typeof v==='boolean')return[v?'VERDADERO':'FALSO',''];
+ if(typeof v==='number'){if(DATES[si].has(r+','+c)&&v>1000&&v<80000)return[dfmt(v),'n'];return[nf2.format(v),v<0?'n neg':'n']}
+ return[String(v),'']}
+function rawOf(si,r,c){const a={sheet:HF.getSheetId(WB[si].name),row:r,col:c};const f=HF.getCellFormula(a);if(f)return toES(f);const v=HF.getCellValue(a);if(v===null||typeof v==='object')return'';if(typeof v==='number')return DATES[si].has(r+','+c)&&v>1000&&v<80000?dfmt(v):String(v).replace('.',',');return String(v)}
+const slug=i=>'hoja-'+(i+1);
+$('#tabs').innerHTML=WB.map((s,i)=>`<button data-go="${slug(i)}" class="${s.name==='Hoja9'?'star':''}">${esc(DISP(s.name))}</button>`).join('');
+$('#tabfilter').addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('#tabs button').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(q))});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]')?.dataset.go;if(g){if(location.hash==='#'+g)route();else location.hash=g}});
+const colL=n=>{let s='';n++;while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
+let cur=-1;
+function showSheet(i){
+ cur=i;const s=WB[i],ch=ED[s.name]||{};$('#sh-t').textContent=DISP(s.name);
+ const dim=HF.getSheetDimensions(HF.getSheetId(s.name));
+ const nr=Math.max(dim.height,s.cells.length?0:20)+(ch._rows||0),w=Math.max(dim.width,s.cells.length?0:10);
+ $('#sh-n').textContent=(s.cells.length?'':'Esta pestaña estaba vacía en el Excel. ')+`${nr} filas × ${w} columnas. Pulsa una celda para editarla: puedes escribir números, texto o fórmulas (=SUMA(A1:A5)). Las celdas que dependen de ella se recalculan. Lo que cambies se marca en amarillo y se guarda en este navegador.`+(s.fixed?` ${s.fixed} celdas usaban funciones que la app no puede calcular (precios de bolsa en vivo o referencias circulares) y muestran el último valor del Excel.`:'');
+ $('#fx-a').textContent='';$('#fx-v').textContent='';
+ $('#sheetwrap').innerHTML=`<table class="edit"><thead><tr><th></th>${[...Array(w)].map((_,c)=>`<th>${colL(c)}</th>`).join('')}</tr></thead><tbody>${[...Array(nr)].map((_,r)=>`<tr><td class="rn">${r+1}</td>${[...Array(w)].map((_,c)=>{const k=r+','+c,[t,cl]=shown(i,r,c);return`<td class="${cl}${k in ch?' mod':''}" contenteditable="true" data-k="${k}">${esc(t)}</td>`}).join('')}</tr>`).join('')}</tbody></table>`;
+}
+function refresh(){if(cur<0)return;for(const td of document.querySelectorAll('#sheetwrap td[data-k]')){if(td===document.activeElement)continue;const[r,c]=td.dataset.k.split(',').map(Number);const[t,cl]=shown(cur,r,c);if(td.textContent!==t)td.textContent=t;td.className=cl+(ED[WB[cur].name]&&td.dataset.k in ED[WB[cur].name]?' mod':'')}}
+let orig='';
+$('#sheetwrap').addEventListener('focusin',e=>{const k=e.target.dataset?.k;if(!k)return;const[r,c]=k.split(',').map(Number);orig=rawOf(cur,r,c);e.target.textContent=orig;$('#fx-a').textContent=colL(c)+(r+1);$('#fx-v').textContent=orig||' ';});
+$('#sheetwrap').addEventListener('input',e=>{if(e.target.dataset?.k)$('#fx-v').textContent=e.target.textContent});
+function commit(td){const k=td.dataset.k,t=td.textContent;if(t.trim()===orig.trim()){const[r,c]=k.split(',').map(Number);const[x,cl]=shown(cur,r,c);td.textContent=x;return}
+ const n=WB[cur].name;if(!applyEdit(cur,k,t)){td.classList.add('err');return}(ED[n]=ED[n]||{})[k]=t;saveED();td.blur?.();refresh();const[r,c]=k.split(',').map(Number);const[x,cl]=shown(cur,r,c);td.textContent=x;td.className=cl+' mod'}
+$('#sheetwrap').addEventListener('focusout',e=>{if(e.target.dataset?.k)commit(e.target)});
+$('#sheetwrap').addEventListener('keydown',e=>{const td=e.target;if(!td.dataset?.k)return;
+ if(e.key==='Enter'){e.preventDefault();const nx=td.parentElement.nextElementSibling?.cells[td.cellIndex];if(nx)nx.focus();else td.blur()}
+ else if(e.key==='Escape'){td.textContent=orig;td.blur()}
+ else if(e.key==='Tab'){/* default */}});
+$('#sh-add').onclick=()=>{const n=WB[cur].name,c=ED[n]=ED[n]||{};c._rows=(c._rows||0)+1;saveED();showSheet(cur)};
+$('#sh-reset').onclick=()=>{const s=WB[cur];delete ED[s.name];saveED();DATES[cur]=new Set(s.dates.map(([r,c])=>r+','+c));HF.setSheetContent(HF.getSheetId(s.name),sheetArr(s));showSheet(cur)};
+function route(){
+ const h=location.hash.slice(1),m=h.match(/^hoja-(\d+)$/);
+ const i=m?+m[1]-1:-1,isS=i>=0&&i<WB.length;
+ $('#v-budget').hidden=isS;$('#v-sheet').hidden=!isS;
+ $('#main-btn').setAttribute('aria-current',isS?'false':'page');
+ document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===h?'page':'false'));
+ if(isS)showSheet(i);else draw(calc().bal);
+ window.scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+renderEd();render();route();
+}
+</script>
+</body>
+</html>
